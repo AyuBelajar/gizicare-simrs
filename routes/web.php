@@ -3,6 +3,7 @@
 use App\Livewire\Auth\Login;
 use App\Livewire\MasterData;
 use App\Livewire\DaftarPasien;
+use App\Livewire\DetailPasien;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
@@ -41,7 +42,7 @@ Route::middleware('auth')->group(function () {
     // Data pasien — Orang 2 (Ahli Gizi, Dapur, Kepala boleh membuka)
     Route::middleware('role:ahli_gizi,petugas_dapur,kepala_instalasi')->group(function () {
        Route::get('/pasien', DaftarPasien::class)->name('pasien.index');
-       Route::view('/pasien/{idRawat}', 'placeholder', ['judul' => 'A6 Detail Pasien', 'pemilik' => 'Orang 2'])->name('pasien.show');
+       Route::get('/pasien/{idRawat}', DetailPasien::class)->name('pasien.show');
     });
 
     // Dashboard Ahli Gizi — Orang 1
@@ -67,7 +68,7 @@ Route::middleware('auth')->group(function () {
     // Admin — Orang 1, 2, 5
     Route::middleware('role:admin')->group(function () {
         Route::get('/admin/master-data', MasterData::class)->name('admin.master');
-        Route::view('/admin/akun', 'placeholder', ['judul' => 'C2 Kelola Akun & Role', 'pemilik' => 'Orang 1'])->name('admin.akun');
+        Route::get('/admin/akun', \App\Livewire\Admin\KelolaAkun::class)->name('admin.akun');
         Route::view('/admin/audit-log', 'placeholder', ['judul' => 'C3 Audit Log', 'pemilik' => 'Orang 1'])->name('admin.audit');
     });
 
