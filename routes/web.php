@@ -62,7 +62,7 @@ Route::middleware('auth')->group(function () {
     Route::middleware('role:petugas_dapur,ahli_gizi,kepala_instalasi')->group(function () {
         Route::get('/dapur/rekap', \App\Livewire\Dapur\RekapPorsi::class)->name('dapur.rekap');
         Route::get('/dapur/sisa', \App\Livewire\Dapur\InputSisaMakanan::class)->name('dapur.sisa');
-        Route::view('/dapur/etiket', 'placeholder', ['judul' => 'B2 Cetak Etiket', 'pemilik' => 'Orang 5'])->name('dapur.etiket');
+        Route::get('/dapur/etiket', \App\Livewire\Dapur\CetakEtiket::class)->name('dapur.etiket');
     });
 
     // Admin — Orang 1, 2, 5
