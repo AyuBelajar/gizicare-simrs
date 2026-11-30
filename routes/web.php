@@ -52,9 +52,9 @@ Route::middleware('auth')->group(function () {
 
     // Asuhan gizi — Orang 3 & 4 (Ahli Gizi mengubah, Kepala melihat)
     Route::middleware('role:ahli_gizi,kepala_instalasi')->group(function () {
-        Route::view('/gizi/skrining', 'placeholder', ['judul' => 'A4 Skrining Gizi', 'pemilik' => 'Orang 3'])->name('gizi.skrining');
-        Route::view('/gizi/asesmen', 'placeholder', ['judul' => 'A5 Asesmen ADIME', 'pemilik' => 'Orang 3'])->name('gizi.asesmen');
-        Route::view('/gizi/monitoring', 'placeholder', ['judul' => 'A8 Monitoring & Edukasi', 'pemilik' => 'Orang 3'])->name('gizi.monitoring');
+        Route::livewire('/gizi/skrining/{id_rawat?}', 'asuhan-gizi.skrining-gizi')->name('gizi.skrining');
+        Route::livewire('/gizi/asesmen/{id_rawat?}', 'asuhan-gizi.asesmen-adime')->name('gizi.asesmen');
+        Route::livewire('/gizi/monitoring/{id_rawat?}', 'asuhan-gizi.monitoring-edukasi')->name('gizi.monitoring');
         Route::view('/gizi/order-diet', 'placeholder', ['judul' => 'A7 Order Diet', 'pemilik' => 'Orang 4'])->name('gizi.order-diet');
     });
 
