@@ -32,7 +32,7 @@ class SiklusMenuSeeder extends Seeder
 
             foreach (JenisDiet::all() as $diet) {
                 for ($hari = 1; $hari <= 10; $hari++) {
-                    SiklusMenu::firstOrCreate(
+                    SiklusMenu::updateOrCreate(
                         ['hari_ke' => $hari, 'id_waktu' => $waktu->id_waktu, 'id_diet' => $diet->id_diet],
                         ['deskripsi_menu' => $daftar[($hari - 1) % count($daftar)]],
                     );

@@ -1,6 +1,7 @@
 <div>
     <x-card title="Siklus menu" subtitle="Menu per hari, waktu makan, dan jenis diet. Dipakai untuk cek bentrok alergi." shadow separator>
         <x-slot:menu>
+            <x-badge :value="'Hari ini: hari ke-' . $hariIni" class="badge-info" />
             <x-button label="Tambah menu" icon="o-plus" class="btn-primary btn-sm" wire:click="tambah" />
         </x-slot:menu>
 

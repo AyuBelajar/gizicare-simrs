@@ -115,8 +115,9 @@ class SiklusMenu extends Component
             ->when($this->filterDiet, fn ($q) => $q->where('id_diet', $this->filterDiet))
             ->orderBy('hari_ke')->orderBy('id_waktu')->orderBy('id_diet')
             ->paginate(15);
-
+        
         return view('livewire.master.siklus-menu', [
+            'hariIni'   => Menu::hariKe(),   // ← baris baru
             'menu'      => $menu,
             'headers'   => [
                 ['key' => 'hari_ke',               'label' => 'Hari ke-', 'class' => 'w-20'],
