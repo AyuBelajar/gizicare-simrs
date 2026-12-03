@@ -74,11 +74,11 @@ Route::middleware('auth')->group(function () {
 
     // Kepala Instalasi — Orang 4
     Route::middleware('role:kepala_instalasi')->group(function () {
-        Route::view('/kepala/dashboard', 'placeholder', ['judul' => 'D1 Dashboard Ringkasan', 'pemilik' => 'Orang 4'])->name('kepala.dashboard');
+        Route::get('/kepala/dashboard', \App\Livewire\Kepala\DashboardKepala::class)->name('kepala.dashboard');
     });
 
     // Laporan — Orang 4 (Admin & Kepala)
     Route::middleware('role:admin,kepala_instalasi')->group(function () {
-        Route::view('/laporan', 'placeholder', ['judul' => 'D2 Laporan & Ekspor Excel', 'pemilik' => 'Orang 4'])->name('laporan.index');
+        Route::get('/laporan', \App\Livewire\Kepala\Laporan::class)->name('laporan.index');
     });
 });
