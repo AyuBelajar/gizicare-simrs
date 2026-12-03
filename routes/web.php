@@ -55,7 +55,7 @@ Route::middleware('auth')->group(function () {
         Route::livewire('/gizi/skrining/{id_rawat?}', 'asuhan-gizi.skrining-gizi')->name('gizi.skrining');
         Route::livewire('/gizi/asesmen/{id_rawat?}', 'asuhan-gizi.asesmen-adime')->name('gizi.asesmen');
         Route::livewire('/gizi/monitoring/{id_rawat?}', 'asuhan-gizi.monitoring-edukasi')->name('gizi.monitoring');
-        Route::view('/gizi/order-diet', 'placeholder', ['judul' => 'A7 Order Diet', 'pemilik' => 'Orang 4'])->name('gizi.order-diet');
+        Route::livewire('/gizi/order-diet/{id_rawat?}', 'asuhan-gizi.order-diet')->name('gizi.order-diet');
     });
 
         // Produksi dapur — Orang 5 (Dapur mengubah, Ahli Gizi & Kepala melihat)
@@ -74,11 +74,11 @@ Route::middleware('auth')->group(function () {
 
     // Kepala Instalasi — Orang 4
     Route::middleware('role:kepala_instalasi')->group(function () {
-        Route::view('/kepala/dashboard', 'placeholder', ['judul' => 'D1 Dashboard Ringkasan', 'pemilik' => 'Orang 4'])->name('kepala.dashboard');
+        Route::get('/kepala/dashboard', \App\Livewire\Kepala\DashboardKepala::class)->name('kepala.dashboard');
     });
 
     // Laporan — Orang 4 (Admin & Kepala)
     Route::middleware('role:admin,kepala_instalasi')->group(function () {
-        Route::view('/laporan', 'placeholder', ['judul' => 'D2 Laporan & Ekspor Excel', 'pemilik' => 'Orang 4'])->name('laporan.index');
+        Route::get('/laporan', \App\Livewire\Kepala\Laporan::class)->name('laporan.index');
     });
 });
