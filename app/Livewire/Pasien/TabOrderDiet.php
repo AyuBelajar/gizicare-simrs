@@ -6,6 +6,7 @@ use App\Models\BentukMakanan;
 use App\Models\JenisDiet;
 use App\Models\OrderDiet;
 use App\Models\RiwayatOrderDiet;
+use App\Services\PeringatanService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Computed;
@@ -52,6 +53,48 @@ class TabOrderDiet extends Component
             ->where('id_rawat', $this->idRawat)
             ->aktif()
             ->first();
+    }
+
+    /**
+     * Bentrok antara alergen pasien dan menu siklus hari ini untuk diet
+     * yang sedang dipilih. Dihitung ulang tiap kali pilihan diet berubah,
+     * jadi peringatannya muncul SEBELUM ahli gizi menekan Simpan.
+     */
+    #[Computed]
+    public function bentrok(): array
+    {
+        return app(PeringatanService::class)
+            ->cariBentrokAlergi($this->idRawat, $this->id_diet ? (int) $this->id_diet : null, $this->tgl_mulai);
+    }
+
+    /** Isi form dengan diet yang berlaku kemarin, tanpa langsung menyimpan. */
+    public function salinDietKemarin(): void
+    {
+        $kemarin = today()->subDay()->toDateString();
+
+        // Sengaja tidak memakai scope berlakuPada(), karena scope itu hanya
+        // melihat order berstatus aktif, sedangkan diet kemarin biasanya
+        // sudah berstatus selesai setelah diganti.
+        $order = OrderDiet::where('id_rawat', $this->idRawat)
+            ->whereDate('tgl_mulai', '<=', $kemarin)
+            ->where(function ($q) use ($kemarin) {
+                $q->whereNull('tgl_selesai')->orWhereDate('tgl_selesai', '>=', $kemarin);
+            })
+            ->orderByDesc('id_order')
+            ->first();
+
+        if (! $order) {
+            $this->warning('Tidak ada diet yang tercatat untuk kemarin.');
+
+            return;
+        }
+
+        $this->id_diet = $order->id_diet;
+        $this->id_bentuk = $order->id_bentuk;
+        $this->catatan = (string) $order->catatan;
+        unset($this->bentrok);
+
+        $this->info('Diet kemarin disalin ke form. Periksa dulu, lalu tekan Simpan.');
     }
 
     protected function rules(): array
@@ -117,11 +160,20 @@ class TabOrderDiet extends Component
             ]);
         });
 
-        unset($this->dietAktif);
-        $this->success('Order diet tersimpan.');
+        // Bentrok alergi dicatat SETELAH order tersimpan, supaya peringatannya
+        // menggambarkan diet yang benar-benar berlaku, bukan yang batal disimpan.
+        $bentrok = $this->bentrok;
 
-        // TODO minggu 3: tombol "Salin diet kemarin", dan panggil service
-        // peringatan untuk cek bentrok alergi (pasien_alergi x siklus_menu).
+        unset($this->dietAktif, $this->bentrok);
+
+        if ($bentrok) {
+            app(PeringatanService::class)->catatBentrokAlergi($this->idRawat, $bentrok);
+            $this->warning('Order diet tersimpan, tetapi bentrok alergi dicatat sebagai peringatan.');
+
+            return;
+        }
+
+        $this->success('Order diet tersimpan.');
     }
 
     /** Benarkah ada yang berubah dibanding order yang sedang aktif? */

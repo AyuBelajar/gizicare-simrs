@@ -1,7 +1,13 @@
 <div class="bg-white border border-[#EFE6D5] rounded-2xl p-6 space-y-5">
 
     <div class="flex items-center justify-between gap-3 flex-wrap">
-        <h3 class="font-bold text-base text-slate-900">Order diet</h3>
+        <div class="flex items-center gap-3">
+            <h3 class="font-bold text-base text-slate-900">Order diet</h3>
+            <button type="button" wire:click="salinDietKemarin"
+                class="text-xs font-semibold px-3 py-1.5 rounded-lg border border-[#EFE6D5] text-slate-700 hover:bg-[#FBF5E8] cursor-pointer">
+                Salin diet kemarin
+            </button>
+        </div>
         @if ($this->dietAktif)
             <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">Diet aktif</span>
         @else
@@ -37,13 +43,35 @@
 
             <div>
                 <label class="text-xs text-slate-600 block mb-1">Jenis diet <span class="text-rose-600">*</span></label>
-                <select wire:model="id_diet" class="select select-bordered w-full rounded-xl border-[#EFE6D5] text-sm">
+                <select wire:model.live="id_diet" class="select select-bordered w-full rounded-xl border-[#EFE6D5] text-sm">
                     <option value="">— pilih jenis diet —</option>
                     @foreach ($opsiDiet as $d)
                         <option value="{{ $d->id_diet }}">{{ $d->nama_diet }} ({{ $d->kode }})</option>
                     @endforeach
                 </select>
                 @error('id_diet') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
+
+                @if ($this->bentrok)
+                    <div role="alert" class="mt-3 flex gap-3 p-3.5 rounded-xl bg-rose-50 border border-rose-200">
+                        <span class="text-rose-700 font-bold leading-none mt-0.5">!</span>
+                        <div>
+                            <p class="text-xs font-bold text-rose-900">Bentrok alergi terdeteksi</p>
+                            <ul class="mt-1 space-y-1">
+                                @foreach ($this->bentrok as $b)
+                                    <li class="text-xs text-rose-800 leading-relaxed">
+                                        Hari ke-{{ $b['hari_ke'] }}, {{ $b['waktu'] }}:
+                                        <span class="font-semibold">{{ $b['menu'] }}</span> —
+                                        pasien alergi {{ $b['alergen'] }}.
+                                    </li>
+                                @endforeach
+                            </ul>
+                            <p class="text-[11px] text-rose-700 mt-2">
+                                Masih boleh disimpan, tapi tulis lauk pengganti di catatan dapur.
+                                Peringatan otomatis tercatat untuk ahli gizi dan dapur.
+                            </p>
+                        </div>
+                    </div>
+                @endif
             </div>
 
             <div>
