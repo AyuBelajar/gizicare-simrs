@@ -152,7 +152,7 @@ class InputSisaMakanan extends Component
      */
     private function cekPeringatan(array $idRawat): void
     {
-        // contoh nanti: app(\App\Services\PeringatanService::class)->cekSisaMakanan($idRawat);
+         app(\App\Services\PeringatanService::class)->cekSisaMakanan($idRawat);
     }
 
     public function render()
