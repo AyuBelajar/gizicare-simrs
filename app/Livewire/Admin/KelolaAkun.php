@@ -112,7 +112,15 @@ class KelolaAkun extends Component
                 return;
             }
 
-            User::findOrFail($this->editId)->update($isi);
+            $user = User::find($this->editId);
+
+            if (! $user) {
+                $this->error('Akun tidak ditemukan. Mungkin sudah dihapus.');
+                $this->modal = false;
+                return;
+            }
+
+            $user->update($isi);
             $this->success('Akun berhasil diperbarui.');
         } else {
             User::create($isi);
@@ -151,6 +159,7 @@ class KelolaAkun extends Component
         $u = User::findOrFail($this->editId);
         $u->delete();   // soft delete: hanya mengisi deleted_at, data tetap ada
 
+        $this->reset(['editId', 'name', 'email', 'password', 'role', 'is_active']);
         $this->modal = false;
         $this->success("Akun {$u->name} dihapus.");
     }
