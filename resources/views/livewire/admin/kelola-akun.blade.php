@@ -169,12 +169,12 @@
                 <div class="flex w-full justify-between gap-2">
                     <div>
                         @if ($editId && $editId !== auth()->id())
-                            <x-button label="Hapus akun" icon="o-trash" class="btn-ghost text-error"
-                                      wire:click="hapus" wire:confirm="Yakin hapus akun ini? Akun tidak bisa login lagi." />
+                            <x-button label="Hapus akun" icon="o-trash" class="btn-ghost text-error" type="button"
+                                wire:click="hapus" wire:confirm="Yakin hapus akun ini? Akun tidak bisa login lagi." />
                         @endif
                     </div>
                     <div class="flex gap-2">
-                        <x-button label="Batal" @click="$wire.modal = false" />
+                        <x-button label="Batal" type="button" @click="$wire.modal = false" />
                         <x-button label="Simpan" type="submit" class="btn-neutral" spinner="simpan" />
                     </div>
                 </div>

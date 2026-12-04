@@ -1,9 +1,11 @@
 <?php
 
+use App\Livewire\Admin\KelolaAkun;
+use App\Livewire\Admin\LihatAuditLog;
 use App\Livewire\Auth\Login;
-use App\Livewire\MasterData;
 use App\Livewire\DaftarPasien;
 use App\Livewire\DetailPasien;
+use App\Livewire\MasterData;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
@@ -31,9 +33,8 @@ Route::post('/logout', function () {
 |--------------------------------------------------------------------------
 | Halaman aplikasi (wajib login)
 |--------------------------------------------------------------------------
-| Semua halaman masih memakai view 'placeholder'. Pemilik halaman cukup
-| mengganti SATU baris route-nya dengan komponen Livewire buatannya,
-| TANPA mengubah ->name(...), contoh:
+| Pemilik halaman cukup mengganti SATU baris route-nya dengan komponen
+| Livewire buatannya, TANPA mengubah ->name(...), contoh:
 |   Route::get('/gizi/skrining', \App\Livewire\Gizi\SkriningGizi::class)->name('gizi.skrining');
 */
 
@@ -41,8 +42,8 @@ Route::middleware('auth')->group(function () {
 
     // Data pasien — Orang 2 (Ahli Gizi, Dapur, Kepala boleh membuka)
     Route::middleware('role:ahli_gizi,petugas_dapur,kepala_instalasi')->group(function () {
-       Route::get('/pasien', DaftarPasien::class)->name('pasien.index');
-       Route::get('/pasien/{idRawat}', DetailPasien::class)->name('pasien.show');
+        Route::get('/pasien', DaftarPasien::class)->name('pasien.index');
+        Route::get('/pasien/{idRawat}', DetailPasien::class)->name('pasien.show');
     });
 
     // Dashboard Ahli Gizi — Orang 1
@@ -68,8 +69,8 @@ Route::middleware('auth')->group(function () {
     // Admin — Orang 1, 2, 5
     Route::middleware('role:admin')->group(function () {
         Route::get('/admin/master-data', MasterData::class)->name('admin.master');
-        Route::get('/admin/akun', \App\Livewire\Admin\KelolaAkun::class)->name('admin.akun');
-        Route::view('/admin/audit-log', 'placeholder', ['judul' => 'C3 Audit Log', 'pemilik' => 'Orang 1'])->name('admin.audit');
+        Route::get('/admin/akun', KelolaAkun::class)->name('admin.akun');
+        Route::get('/admin/audit-log', LihatAuditLog::class)->name('admin.audit');
     });
 
     // Kepala Instalasi — Orang 4
