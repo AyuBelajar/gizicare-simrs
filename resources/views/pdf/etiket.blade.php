@@ -15,6 +15,7 @@
         .kecil { font-size: 8pt; color: #555; }
         .diet { margin-top: 2mm; }
         .alergi { margin-top: 2mm; background: #ffe0e3; color: #b00020; font-weight: bold; padding: 1.5mm 2mm; border-radius: 3px; }
+        .ganti { margin-top: 1.5mm; background: #fff2b0; font-weight: bold; padding: 1mm 2mm; border-radius: 3px; font-size: 8.5pt; }
     </style>
 </head>
 <body>
@@ -31,9 +32,11 @@
                         <div class="kecil">RM {{ $e['no_rm'] }} · Lahir {{ $e['tgl_lahir'] ?? '-' }}</div>
 
                         <div class="diet">
-                            <b>Diet:</b> {{ $e['diet'] ?? '-' }}
-                            @if ($e['bentuk']) · {{ $e['bentuk'] }} @endif
+                            <b>Diet:</b> {{ $e['kode_diet'] }} — {{ $e['diet'] }} · {{ $e['bentuk'] }}
                         </div>
+                        @if ($e['lauk_pengganti'])
+                            <div class="ganti">LAUK PENGGANTI (menu mengandung {{ $e['bentrok'] }})</div>
+                        @endif
                         @if ($e['catatan'])
                             <div class="kecil"><b>Catatan:</b> {{ $e['catatan'] }}</div>
                         @endif

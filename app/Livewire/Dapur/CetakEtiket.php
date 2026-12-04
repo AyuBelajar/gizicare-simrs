@@ -3,7 +3,7 @@
 namespace App\Livewire\Dapur;
 
 use App\Models\Bangsal;
-use App\Models\RawatInap;
+use App\Support\ProduksiDapur;
 use App\Models\WaktuMakan;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Carbon;
@@ -34,38 +34,20 @@ class CetakEtiket extends Component
             ?? $waktu->first()?->id_waktu;
     }
 
-    /**
-     * Data satu etiket per pasien (satu baki).
-     * TODO: setelah tabel order_diet tersedia, isi 'diet', 'bentuk', dan 'catatan'
-     * dari order diet aktif pasien, dan hanya tampilkan pasien yang punya order aktif.
-     */
+       /** Data satu etiket per baki (pasien yang punya order diet berlaku pada tanggal ini). */
     private function dataEtiket(): Collection
     {
         $waktu = WaktuMakan::find($this->id_waktu);
+        $tanggal = Carbon::parse($this->tanggal)->format('d-m-Y');
 
-        return RawatInap::aktif()
-            ->with(['pasien.alergi.alergen', 'kamar.bangsal'])
-            ->when($this->id_bangsal, fn ($q) => $q->whereHas('kamar', fn ($k) => $k->where('id_bangsal', $this->id_bangsal)))
-            ->whereDate('tgl_masuk', '<=', $this->tanggal)
-            ->get()
-            ->sortBy(fn ($r) => [$r->kamar->bangsal->nama_bangsal, $r->kamar->no_kamar, $r->pasien->nama_pasien])
-            ->map(fn ($r) => [
-                'nama'      => $r->pasien->nama_pasien,
-                'no_rm'     => $r->pasien->no_rm,
-                'tgl_lahir' => $r->pasien->tgl_lahir?->format('d-m-Y'),
-                'bangsal'   => $r->kamar->bangsal->nama_bangsal,
-                'kamar'     => $r->kamar->no_kamar,
-                'alergi'    => $r->pasien->alergi->map(fn ($a) => $a->alergen->nama_alergen)->filter()->implode(', '),
-                'diet'      => null,   // TODO order_diet
-                'bentuk'    => null,   // TODO order_diet
-                'catatan'   => null,   // TODO order_diet
-                'waktu'     => $waktu?->nama_waktu,
-                'jam'       => $waktu?->jam,
-                'tanggal'   => Carbon::parse($this->tanggal)->format('d-m-Y'),
-            ])
-            ->values();
+        return ProduksiDapur::baki($this->tanggal, $this->id_waktu, $this->id_bangsal ?: null)
+            ->map(fn ($b) => $b + [
+                'waktu'   => $waktu?->nama_waktu,
+                'jam'     => $waktu?->jam,
+                'tanggal' => $tanggal,
+            ]);
     }
-
+    
     public function unduhPdf()
     {
         $etiket = $this->dataEtiket();
