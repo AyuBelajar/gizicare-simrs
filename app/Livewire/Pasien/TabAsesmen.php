@@ -15,44 +15,84 @@ class TabAsesmen extends Component
     public int $usia = 35;
     public string $jenis_kelamin = 'L';
 
-    // A - Antropometri
-    public $bb = 68;
-    public $tb = 156;
-    public $bb_biasa = 72;
-    public $lila = 31;
+    // A - Antropometri (Dinamis per pasien, tidak di-hardcode)
+    public $bb = null;
+    public $tb = null;
+    public $bb_biasa = null;
+    public $lila = null;
 
-    // D - Diagnosis Gizi (Pilihan Terminologi PES Otomatis + Custom)
-    public array $diagnosis_terpilih = ['NI-2.1', 'NC-1.2'];
-    public string $custom_problem = '';
-    public string $custom_etiology = '';
-    public string $custom_signs = '';
+    // A - Biokimia, Klinis/Fisik & Riwayat Gizi
+    public array $biokimia = [
+        ['nama' => 'GDS', 'hasil' => '', 'rujukan' => '<200 mg/dL', 'status' => 'Normal'],
+        ['nama' => 'HbA1c', 'hasil' => '', 'rujukan' => '<7 %', 'status' => 'Normal'],
+        ['nama' => 'Albumin', 'hasil' => '', 'rujukan' => '3,5–5,0 g/dL', 'status' => 'Normal'],
+        ['nama' => 'Hemoglobin', 'hasil' => '', 'rujukan' => '12–16 g/dL', 'status' => 'Normal'],
+        ['nama' => 'Kreatinin', 'hasil' => '', 'rujukan' => '0,6–1,1 mg/dL', 'status' => 'Normal'],
+    ];
+    public string $keadaan_umum = '';
+    public string $tekanan_darah = '';
+    public string $nadi_suhu = '';
+    public string $recall_gizi = '';
+
+    // D - Diagnosis Gizi (Mulai kosong, dipilih sesuai pasien)
+    public array $diagnosis_terpilih = [];
 
     // I - Intervensi Gizi (Harris-Benedict & Preskripsi Diet)
     public $faktor_aktivitas = 1.2;
     public $faktor_stres = 1.1;
-    public string $jenis_diet = 'Diet DM';
-    public string $bentuk_makanan = 'Lunak';
+    public string $jenis_diet = 'Diet Biasa';
+    public string $bentuk_makanan = 'Biasa';
     public string $frekuensi = '3x utama + 2x selingan';
     public string $rute = 'Oral';
-    public string $tujuan_intervensi = 'Asupan ≥80% kebutuhan dalam 3 hari, mendukung pemulihan klinis pasien.';
-    public string $edukasi_rencana = '';
-    public string $koordinasi = '';
+    public string $tujuan_intervensi = '';
 
     // M & E - Monitoring & Evaluasi
-    public string $rencana_monitor = 'Pantau daya terima makanan tiap jam makan (sisa <25%) dan evaluasi berat badan setiap 3 hari.';
+    public string $rencana_monitor = '';
 
     public function mount(int $idRawat): void
     {
         $this->idRawat = $idRawat;
+        $this->muatDataPasien();
+    }
+
+    public function muatDataPasien(): void
+    {
         $pasien = DB::table('rawat_inap')
             ->join('pasien', 'rawat_inap.id_pasien', '=', 'pasien.id_pasien')
-            ->where('rawat_inap.id_rawat', $idRawat)
+            ->where('rawat_inap.id_rawat', $this->idRawat)
             ->select('pasien.*')
             ->first();
 
         if ($pasien) {
             $this->usia = isset($pasien->tgl_lahir) ? Carbon::parse($pasien->tgl_lahir)->age : 35;
             $this->jenis_kelamin = $pasien->jenis_kelamin ?? 'L';
+        }
+
+        // Ambil asesmen terakhir milik pasien ini jika sudah ada
+        $asesmenTerakhir = AsesmenGizi::where('id_rawat', $this->idRawat)
+            ->orderByDesc('tanggal')
+            ->first();
+
+        $bbTerakhir = PengukuranBb::where('id_rawat', $this->idRawat)
+            ->orderByDesc('tanggal')
+            ->first();
+
+        if ($asesmenTerakhir) {
+            $this->bb = $asesmenTerakhir->bb;
+            $this->tb = $asesmenTerakhir->tb;
+            $this->rencana_monitor = $asesmenTerakhir->rencana_monitor ?? '';
+        } else {
+            $this->bb = $bbTerakhir ? $bbTerakhir->berat_badan : null;
+            $this->tb = null;
+            $this->bb_biasa = null;
+            $this->lila = null;
+            $this->diagnosis_terpilih = [];
+            $this->keadaan_umum = '';
+            $this->tekanan_darah = '';
+            $this->nadi_suhu = '';
+            $this->recall_gizi = '';
+            $this->tujuan_intervensi = '';
+            $this->rencana_monitor = '';
         }
     }
 
@@ -103,14 +143,19 @@ class TabAsesmen extends Component
 
     public function getImtProperty(): float
     {
-        if ($this->tb <= 0 || $this->bb <= 0) return 0;
-        $tbMeter = $this->tb / 100;
-        return round($this->bb / ($tbMeter * $tbMeter), 1);
+        $bb = (float) $this->bb;
+        $tb = (float) $this->tb;
+        if ($tb <= 0 or $bb <= 0) {
+            return 0;
+        }
+        $tbMeter = $tb / 100;
+        return round($bb / ($tbMeter * $tbMeter), 1);
     }
 
     public function getKategoriImtProperty(): string
     {
         $imt = $this->imt;
+        if ($imt <= 0) return 'Belum dihitung';
         if ($imt < 18.5) return 'Underweight';
         if ($imt < 25.0) return 'Normal';
         if ($imt < 27.0) return 'Gemuk Ringan';
@@ -119,25 +164,36 @@ class TabAsesmen extends Component
 
     public function getPenurunanBbPersenProperty(): float
     {
-        if ($this->bb_biasa <= 0 || $this->bb >= $this->bb_biasa) return 0;
-        return round((($this->bb_biasa - $this->bb) / $this->bb_biasa) * 100, 1);
+        $bb = (float) $this->bb;
+        $bbBiasa = (float) $this->bb_biasa;
+        if ($bbBiasa <= 0 or $bb <= 0 or $bb >= $bbBiasa) {
+            return 0;
+        }
+        return round((($bbBiasa - $bb) / $bbBiasa) * 100, 1);
     }
 
     public function getBbIdealProperty(): float
     {
-        if ($this->tb <= 100) return 0;
-        $dasar = $this->tb - 100;
-        $koreksi = ($this->jenis_kelamin === 'L' && $this->tb >= 160) || ($this->jenis_kelamin !== 'L' && $this->tb >= 150) ? 0.1 : 0;
+        $tb = (float) $this->tb;
+        if ($tb <= 100) {
+            return 0;
+        }
+        $dasar = $tb - 100;
+        $koreksi = (($this->jenis_kelamin === 'L' and $tb >= 160) or ($this->jenis_kelamin !== 'L' and $tb >= 150)) ? 0.1 : 0;
         return round($dasar - ($dasar * $koreksi), 1);
     }
 
     public function getBmrProperty(): float
     {
-        if ($this->bb <= 0 || $this->tb <= 0) return 0;
-        if ($this->jenis_kelamin === 'L') {
-            return round(66 + (13.7 * $this->bb) + (5 * $this->tb) - (6.8 * $this->usia), 0);
+        $bb = (float) $this->bb;
+        $tb = (float) $this->tb;
+        if ($bb <= 0 or $tb <= 0) {
+            return 0;
         }
-        return round(655 + (9.6 * $this->bb) + (1.8 * $this->tb) - (4.7 * $this->usia), 0);
+        if ($this->jenis_kelamin === 'L') {
+            return round(66 + (13.7 * $bb) + (5 * $tb) - (6.8 * $this->usia), 0);
+        }
+        return round(655 + (9.6 * $bb) + (1.8 * $tb) - (4.7 * $this->usia), 0);
     }
 
     public function getKebutuhanEnergiProperty(): float
@@ -168,8 +224,11 @@ class TabAsesmen extends Component
     public function simpan(): void
     {
         $this->validate([
-            'bb' => 'required|numeric|min:1',
-            'tb' => 'required|numeric|min:30',
+            'bb' => 'required|numeric|min:1|max:300',
+            'tb' => 'required|numeric|min:30|max:250',
+        ], [
+            'bb.required' => 'Berat badan wajib diisi.',
+            'tb.required' => 'Tinggi badan wajib diisi.',
         ]);
 
         $kamus = $this->kamusDiagnosis;
@@ -180,9 +239,8 @@ class TabAsesmen extends Component
                 $listPes[] = "[{$kode}] P: {$d['problem']} | E: {$d['etiology']} | S: {$d['signs']}";
             }
         }
-        if ($this->custom_problem) {
-            $listPes[] = "P: {$this->custom_problem} | E: {$this->custom_etiology} | S: {$this->custom_signs}";
-        }
+
+        $ringkasanMonitor = "Target asupan ≥80% kebutuhan (tiap jam makan); Pantau BB tiap 3 hari. Evaluasi: " . ($this->rencana_monitor ?: 'Belum ada catatan evaluasi tambahan.');
 
         AsesmenGizi::create([
             'id_rawat' => $this->idRawat,
@@ -194,7 +252,7 @@ class TabAsesmen extends Component
             'kebutuhan_protein' => $this->kebutuhanProtein,
             'diagnosis_gizi' => implode(' ; ', $listPes) ?: 'Asupan gizi adekuat',
             'intervensi' => "{$this->jenis_diet} {$this->standarDietEnergi} kkal · Bentuk: {$this->bentuk_makanan} · Frekuensi: {$this->frekuensi} · Rute: {$this->rute}. Tujuan: {$this->tujuan_intervensi}",
-            'rencana_monitor' => $this->rencana_monitor,
+            'rencana_monitor' => $ringkasanMonitor,
             'tanggal' => Carbon::now(),
         ]);
 
@@ -205,12 +263,17 @@ class TabAsesmen extends Component
             'tanggal' => Carbon::now()->toDateString(),
         ]);
 
-        session()->flash('success', 'Asesmen ADIME berhasil disimpan & berat badan awal tercatat ke tab Asupan & Sisa.');
+        session()->flash('success', 'Asesmen ADIME lengkap (A-D-I-M) berhasil disimpan!');
     }
 
     public function render()
     {
         $riwayat = AsesmenGizi::where('id_rawat', $this->idRawat)->orderByDesc('tanggal')->get();
-        return view('livewire.pasien.tab-asesmen', ['riwayat' => $riwayat]);
+        $bbTerakhir = PengukuranBb::where('id_rawat', $this->idRawat)->orderByDesc('tanggal')->first();
+
+        return view('livewire.pasien.tab-asesmen', [
+            'riwayat' => $riwayat,
+            'bbTerakhir' => $bbTerakhir,
+        ]);
     }
 }

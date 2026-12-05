@@ -4,6 +4,7 @@ namespace App\Livewire\Pasien;
 
 use Livewire\Component;
 use Illuminate\Support\Facades\DB;
+use Carbon\Carbon;
 
 class HeaderPencarian extends Component
 {
@@ -17,6 +18,7 @@ class HeaderPencarian extends Component
 
     public function pilihPasien(int $idRawat): void
     {
+        $this->idRawatAktif = $idRawat;
         session(['pasien_gizi_aktif' => $idRawat]);
         $this->kataKunci = '';
         $this->dispatch('pasienDipilih', idRawat: $idRawat);
@@ -38,14 +40,21 @@ class HeaderPencarian extends Component
                           ->orWhereRaw('LOWER(kamar.no_kamar) LIKE ?', [$q])
                           ->orWhereRaw('LOWER(bangsal.nama_bangsal) LIKE ?', [$q]);
                 })
-                ->select('rawat_inap.id_rawat', 'pasien.nama_pasien', 'pasien.no_rm', 'kamar.no_kamar', 'bangsal.nama_bangsal')
-                ->limit(8)
+                ->select(
+                    'rawat_inap.id_rawat',
+                    'pasien.nama_pasien',
+                    'pasien.no_rm',
+                    'kamar.no_kamar',
+                    'bangsal.nama_bangsal'
+                )
+                ->orderBy('pasien.nama_pasien')
+                ->limit(10)
                 ->get();
         }
 
         return view('livewire.pasien.header-pencarian', [
             'hasilCari' => $hasilCari,
-            'tanggalHariIni' => \Carbon\Carbon::now()->locale('id')->translatedFormat('D, d M Y'),
+            'tanggalHariIni' => Carbon::now()->locale('id')->translatedFormat('D, d M Y'),
         ]);
     }
 }
