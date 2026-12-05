@@ -16,7 +16,7 @@
     <div class="mb-3 text-sm">Pratinjau <b>{{ $etiket->count() }}</b> etiket</div>
 
     @if ($etiket->isEmpty())
-        <x-card><div class="py-6 text-center opacity-60">Tidak ada pasien untuk filter ini.</div></x-card>
+        <x-card><div class="py-6 text-center opacity-60">Tidak ada pasien dengan order diet aktif untuk filter ini.</div></x-card>
     @else
         <div class="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">
             @foreach ($etiket as $i => $e)
@@ -29,9 +29,11 @@
                     <div class="text-xs opacity-70">RM {{ $e['no_rm'] }} · Lahir {{ $e['tgl_lahir'] ?? '-' }}</div>
 
                     <div class="mt-2">
-                        <b>Diet:</b> {{ $e['diet'] ?? '— (menunggu order diet)' }}
-                        @if ($e['bentuk']) · {{ $e['bentuk'] }} @endif
+                        <b>Diet:</b> {{ $e['kode_diet'] }} — {{ $e['diet'] }} · {{ $e['bentuk'] }}
                     </div>
+                    @if ($e['lauk_pengganti'])
+                        <div class="mt-1"><x-badge :value="'Lauk pengganti (menu mengandung ' . $e['bentrok'] . ')'" class="badge-warning badge-sm" /></div>
+                    @endif
                     @if ($e['catatan'])
                         <div class="text-xs"><b>Catatan:</b> {{ $e['catatan'] }}</div>
                     @endif
