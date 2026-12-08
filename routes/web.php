@@ -48,7 +48,7 @@ Route::middleware('auth')->group(function () {
 
     // Dashboard Ahli Gizi — Orang 1
     Route::middleware('role:ahli_gizi')->group(function () {
-        Route::view('/gizi/dashboard', 'placeholder', ['judul' => 'A2 Dashboard to-do', 'pemilik' => 'Orang 1'])->name('gizi.dashboard');
+        Route::get('/gizi/dashboard', \App\Livewire\Gizi\DashboardGizi::class)->name('gizi.dashboard');
     });
 
     // Asuhan gizi — Orang 3 & 4 (Ahli Gizi mengubah, Kepala melihat)
