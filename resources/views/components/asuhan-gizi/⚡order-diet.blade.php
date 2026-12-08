@@ -19,6 +19,7 @@ new class extends Component
     public function mount($id_rawat = null): void
     {
         $idAktif = $id_rawat
+            ?? request()->query('rawat')
             ?? session('pasien_gizi_aktif')
             ?? RawatInap::aktif()->orderBy('id_rawat')->value('id_rawat');
 

@@ -1,4 +1,6 @@
 <div class="p-2 lg:p-4 flex flex-col gap-6">
+    <style>[x-cloak] { display: none !important; }</style>
+
 
     {{-- ============ HEADER ============ --}}
     <header class="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
@@ -10,13 +12,43 @@
         </div>
 
         <div class="flex items-center gap-3">
-            {{-- Pencarian diteruskan ke halaman Daftar Pasien (A3) --}}
-            <form method="GET" action="{{ route('pasien.index') }}" class="md:w-80">
+            {{-- Pencarian pasien: hasil muncul langsung di bawah kotak --}}
+            <div class="relative md:w-80" x-data="{ buka: false }" @click.outside="buka = false" @keydown.escape="buka = false">
                 <label class="input w-full">
                     <x-icon name="o-magnifying-glass" class="w-4 h-4 opacity-60" />
-                    <input type="search" name="cari" placeholder="Cari nama, No. RM, atau kamar…" />
+                    <input type="search" placeholder="Cari nama, No. RM, atau kamar…"
+                           wire:model.live.debounce.300ms="cari" @focus="buka = true" @input="buka = true"
+                           autocomplete="off" aria-label="Cari pasien rawat inap" />
+                    <span wire:loading wire:target="cari" class="loading loading-spinner loading-xs opacity-60"></span>
                 </label>
-            </form>
+
+                @if (mb_strlen(trim($cari)) >= 2)
+                    <div x-show="buka" x-cloak
+                         class="absolute right-0 left-0 mt-2 z-30 bg-base-100 border border-base-300 rounded-box shadow-lg overflow-hidden">
+                        @forelse ($hasilCari as $h)
+                            <a href="{{ route('pasien.show', ['idRawat' => $h->id_rawat]) }}" wire:key="cari-{{ $h->id_rawat }}"
+                               class="flex items-center gap-3 px-4 py-2.5 hover:bg-base-200 focus:bg-base-200 outline-none">
+                                <span class="w-8 h-8 rounded-full bg-primary text-primary-content flex items-center justify-center text-xs font-bold shrink-0">
+                                    {{ $h->pasien?->inisial }}
+                                </span>
+                                <span class="min-w-0">
+                                    <span class="block font-semibold truncate">{{ $h->pasien?->nama_pasien }}</span>
+                                    <span class="block text-xs opacity-70">{{ $h->pasien?->no_rm }} · {{ $h->kamar?->label }}</span>
+                                </span>
+                            </a>
+                        @empty
+                            <div class="px-4 py-4 text-sm opacity-70">
+                                Tidak ada pasien aktif yang cocok dengan "{{ $cari }}".
+                            </div>
+                        @endforelse
+
+                        <a href="{{ route('pasien.index') }}"
+                           class="block px-4 py-2.5 text-sm font-semibold border-t border-base-300 hover:bg-base-200">
+                            Buka daftar Pasien Rawat Inap
+                        </a>
+                    </div>
+                @endif
+            </div>
             <span class="hidden md:inline text-sm opacity-60 whitespace-nowrap">
                 {{ now()->translatedFormat('D, j M Y') }}
             </span>
@@ -75,7 +107,7 @@
             <div class="flex items-center justify-between mb-3">
                 <h2 class="text-lg font-bold flex items-center gap-2">
                     Belum diskrining
-                    <span class="badge badge-soft badge-warning">{{ $belumSkrining->count() }}</span>
+                    <span class="badge badge-warning font-bold">{{ $belumSkrining->count() }}</span>
                 </h2>
                 <a href="{{ route('pasien.index') }}" class="text-sm link link-hover">Lihat semua</a>
             </div>
@@ -91,10 +123,14 @@
                         </a>
                         <div class="text-xs opacity-70">
                             {{ $r->kamar?->label }} · masuk {{ $r->tgl_masuk->translatedFormat('j M, H.i') }}
-                            @if ($r->jamSejakMasuk >= \App\Livewire\Gizi\DashboardGizi::BATAS_SKRINING_JAM)
-                                · <span class="text-error font-semibold">lewat {{ $r->jamSejakMasuk }} jam</span>
-                            @elseif ($r->jamSejakMasuk >= 1)
-                                · {{ $r->jamSejakMasuk }} jam lalu
+                            @php
+                                $jam  = $r->jamSejakMasuk;
+                                $lama = $jam >= 48 ? intdiv($jam, 24) . ' hari' : $jam . ' jam';
+                            @endphp
+                            @if ($jam >= \App\Livewire\Gizi\DashboardGizi::BATAS_SKRINING_JAM)
+                                · <span class="text-error font-semibold">terlambat {{ $lama }}</span>
+                            @elseif ($jam >= 1)
+                                · {{ $lama }} lalu
                             @endif
                         </div>
                     </div>
@@ -111,7 +147,7 @@
             <div class="flex items-center justify-between mb-3">
                 <h2 class="text-lg font-bold flex items-center gap-2">
                     Jadwal re-skrining hari ini
-                    <span class="badge badge-soft badge-secondary">{{ $reskrining->count() }}</span>
+                    <span class="badge badge-secondary font-bold">{{ $reskrining->count() }}</span>
                 </h2>
                 <a href="{{ route('pasien.index') }}" class="text-sm link link-hover">Lihat semua</a>
             </div>
@@ -147,7 +183,7 @@
             <div class="flex items-center justify-between mb-3">
                 <h2 class="text-lg font-bold flex items-center gap-2">
                     Order diet berubah
-                    <span class="badge badge-soft badge-accent">{{ $orderBerubah->count() }}</span>
+                    <span class="badge badge-accent font-bold">{{ $orderBerubah->count() }}</span>
                 </h2>
                 <a href="{{ route('dapur.rekap') }}" class="text-sm link link-hover">Ke rekap dapur</a>
             </div>

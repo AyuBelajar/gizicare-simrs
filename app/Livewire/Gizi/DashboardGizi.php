@@ -17,6 +17,36 @@ class DashboardGizi extends Component
     // Batas waktu skrining awal sejak pasien masuk
     public const BATAS_SKRINING_JAM = 24;
 
+    // Kata kunci pencarian pasien di kanan atas
+    public string $cari = '';
+
+    /**
+     * Pasien rawat inap aktif yang cocok dengan kata kunci
+     * (nama, No. RM, nomor kamar, atau nama bangsal). Maksimal 6 hasil.
+     */
+    private function hasilCari()
+    {
+        $kata = trim($this->cari);
+        if (mb_strlen($kata) < 2) {
+            return collect();
+        }
+
+        $pola = "%{$kata}%";
+
+        return RawatInap::aktif()
+            ->with(['pasien', 'kamar.bangsal'])
+            ->where(function ($q) use ($pola) {
+                $q->whereHas('pasien', fn ($p) => $p
+                        ->where('nama_pasien', 'ilike', $pola)
+                        ->orWhere('no_rm', 'ilike', $pola))
+                  ->orWhereHas('kamar', fn ($k) => $k
+                        ->where('no_kamar', 'ilike', $pola)
+                        ->orWhereHas('bangsal', fn ($b) => $b->where('nama_bangsal', 'ilike', $pola)));
+            })
+            ->limit(6)
+            ->get();
+    }
+
     /**
      * Samakan status_risiko dari tabel skrining_gizi menjadi: tinggi / sedang / rendah / belum.
      * Kalau Orang 3 memakai nilai lain, cukup sesuaikan fungsi ini.
@@ -114,6 +144,7 @@ class DashboardGizi extends Component
         $risikoTinggi = $aktif->where('risiko', 'tinggi')->count();
 
         return view('livewire.gizi.dashboard-gizi', [
+            'hasilCari'        => $this->hasilCari(),
             'sapaan'           => $this->sapaan(),
             'daftarBangsal'    => $risikoPerBangsal->keys()->map(fn ($b) => preg_replace('/\s*\(.*\)/', '', $b))->implode(', '),
             'totalAktif'       => $aktif->count(),

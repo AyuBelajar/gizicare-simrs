@@ -17,6 +17,9 @@ new class extends Component
 
     public function mount($id_rawat = null)
     {
+        // Pasien bisa datang dari alamat /.../{id_rawat} atau dari dashboard ?rawat=...
+        $id_rawat ??= request()->query('rawat');
+
         if ($id_rawat) {
             $this->bukaForm((int) $id_rawat);
         }
@@ -77,7 +80,7 @@ new class extends Component
             ->pluck('total', 'id_rawat');
 
         $peringatanAktif = Schema::hasTable('peringatan')
-            ? DB::table('peringatan')->where('status', 'aktif')->get()->groupBy('id_rawat')
+            ? DB::table('peringatan')->where('status', 'baru')->where('jenis', 'sisa_makanan')->get()->groupBy('id_rawat')
             : collect();
 
         $query = DB::table('rawat_inap')
@@ -213,14 +216,14 @@ new class extends Component
                                 <td class="py-3.5 px-4 whitespace-nowrap">
                                     @if($p->bb_terakhir)
                                         <span class="font-bold text-slate-800">{{ $p->bb_terakhir->berat_badan }} kg</span>
-                                        <span class="text-slate-400">({{ Carbon::parse($p->bb_terakhir->tanggal)->format('d M') }})</span>
+                                        <span class="text-slate-400">({{ Carbon::parse($p->skrining->jadwal_reskrining)->translatedFormat('d M Y') }})</span>
                                     @else
                                         <span class="text-slate-400">Belum dicatat</span>
                                     @endif
                                 </td>
                                 <td class="py-3.5 px-4 text-slate-600 whitespace-nowrap">
                                     @if($p->skrining && $p->skrining->jadwal_reskrining)
-                                        {{ Carbon::parse($p->skrining->jadwal_reskrining)->format('d M Y') }}
+                                        {{ Carbon::parse($p->skrining->jadwal_reskrining)->translatedFormat('d M Y') }}
                                     @else
                                         <span class="text-slate-400">—</span>
                                     @endif

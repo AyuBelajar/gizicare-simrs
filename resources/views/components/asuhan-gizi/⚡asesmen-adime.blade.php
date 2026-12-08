@@ -16,6 +16,9 @@ new class extends Component
 
     public function mount($id_rawat = null)
     {
+        // Pasien bisa datang dari alamat /.../{id_rawat} atau dari dashboard ?rawat=...
+        $id_rawat ??= request()->query('rawat');
+
         if ($id_rawat) {
             $this->bukaForm((int) $id_rawat);
         }
@@ -215,7 +218,7 @@ new class extends Component
                                 <td class="py-3.5 px-4 whitespace-nowrap">
                                     @if($p->asesmen)
                                         <span class="inline-block px-3 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-bold">
-                                            ✓ Final ({{ Carbon::parse($p->asesmen->tanggal)->format('d M') }})
+                                            ✓ Final ({{ Carbon::parse($p->skrining->jadwal_reskrining)->translatedFormat('d M Y') }})
                                         </span>
                                     @else
                                         <span class="inline-block px-3 py-1 rounded-lg bg-[#F9EED7] text-amber-950 font-semibold">Belum diasesmen</span>

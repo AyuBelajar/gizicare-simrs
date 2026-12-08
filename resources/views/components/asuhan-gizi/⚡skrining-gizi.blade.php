@@ -16,6 +16,9 @@ new class extends Component
 
     public function mount($id_rawat = null)
     {
+        // Pasien bisa datang dari alamat /.../{id_rawat} atau dari dashboard ?rawat=...
+        $id_rawat ??= request()->query('rawat');
+
         if ($id_rawat) {
             $this->bukaForm((int) $id_rawat);
         }
@@ -210,7 +213,7 @@ new class extends Component
                                 </td>
                                 <td class="py-3.5 px-3 text-slate-600 whitespace-nowrap">
                                     @if($p->skrining && $p->skrining->jadwal_reskrining)
-                                        {{ Carbon::parse($p->skrining->jadwal_reskrining)->format('d M Y') }}
+                                        {{ Carbon::parse($p->skrining->jadwal_reskrining)->translatedFormat('d M Y') }}
                                     @elseif($p->skrining && $p->skrining->status_risiko === 'berisiko')
                                         <span class="text-[#7A2841] font-medium">Lanjut ADIME</span>
                                     @else
