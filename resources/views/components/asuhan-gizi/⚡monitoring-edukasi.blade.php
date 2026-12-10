@@ -216,7 +216,7 @@ new class extends Component
                                 <td class="py-3.5 px-4 whitespace-nowrap">
                                     @if($p->bb_terakhir)
                                         <span class="font-bold text-slate-800">{{ $p->bb_terakhir->berat_badan }} kg</span>
-                                        <span class="text-slate-400">({{ Carbon::parse($p->skrining->jadwal_reskrining)->translatedFormat('d M Y') }})</span>
+                                        <span class="text-slate-400">({{ Carbon::parse($p->bb_terakhir->tanggal)->translatedFormat('d M') }})</span>
                                     @else
                                         <span class="text-slate-400">Belum dicatat</span>
                                     @endif
