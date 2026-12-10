@@ -14,11 +14,11 @@ new class extends Component
     public string $cari = '';
     public string $filterStatus = 'semua';
 
+    // State Toast UX Notifikasi Bawah
+    public ?array $toast = null;
+
     public function mount($id_rawat = null)
     {
-        // Pasien bisa datang dari alamat /.../{id_rawat} atau dari dashboard ?rawat=...
-        $id_rawat ??= request()->query('rawat');
-
         if ($id_rawat) {
             $this->bukaForm((int) $id_rawat);
         }
@@ -27,6 +27,7 @@ new class extends Component
     public function bukaForm(int $idRawat): void
     {
         $this->id_rawat = $idRawat;
+        $this->toast = null;
         session(['pasien_gizi_aktif' => $idRawat]);
         $this->muatPasien();
         $this->mode = 'form';
@@ -36,12 +37,35 @@ new class extends Component
     {
         $this->mode = 'daftar';
         $this->pasien = null;
+        $this->toast = null;
     }
 
     #[On('pasienDipilih')]
     public function gantiPasien(int $idRawat): void
     {
         $this->bukaForm($idRawat);
+    }
+
+    #[On('skriningDisimpan')]
+    public function tampilkanNotifSkrining($payload = []): void
+    {
+        $berisiko = ($payload['status_risiko'] ?? '') === 'berisiko';
+        $skor = $payload['skor'] ?? '-';
+
+        $this->toast = [
+            'judul' => 'Skrining gizi berhasil disimpan!',
+            'pesan' => $berisiko
+                ? "Pasien terdeteksi berisiko malnutrisi (Skor {$skor}). Segera lanjutkan ke Asesmen ADIME."
+                : "Pasien tidak berisiko malnutrisi (Skor {$skor}). Jadwal re-skrining otomatis tercatat.",
+            'berisiko' => $berisiko,
+            'url_lanjut' => $berisiko ? "/gizi/asesmen/{$this->id_rawat}" : null,
+            'label_lanjut' => 'Lanjut ke Asesmen ADIME →',
+        ];
+    }
+
+    public function tutupToast(): void
+    {
+        $this->toast = null;
     }
 
     public function muatPasien(): void
@@ -122,7 +146,7 @@ new class extends Component
 };
 ?>
 
-<div class="space-y-5">
+<div class="space-y-5 relative">
     @if($mode === 'daftar')
         {{-- HEADER DAFTAR SKRINING --}}
         <div class="flex flex-wrap items-center justify-between gap-4">
@@ -213,7 +237,7 @@ new class extends Component
                                 </td>
                                 <td class="py-3.5 px-3 text-slate-600 whitespace-nowrap">
                                     @if($p->skrining && $p->skrining->jadwal_reskrining)
-                                        {{ Carbon::parse($p->skrining->jadwal_reskrining)->translatedFormat('d M Y') }}
+                                        {{ Carbon::parse($p->skrining->jadwal_reskrining)->format('d M Y') }}
                                     @elseif($p->skrining && $p->skrining->status_risiko === 'berisiko')
                                         <span class="text-[#7A2841] font-medium">Lanjut ADIME</span>
                                     @else
@@ -267,5 +291,35 @@ new class extends Component
         </div>
 
         @livewire('pasien.tab-skrining', ['idRawat' => (int) $id_rawat], key('sidebar-skrining-'.$id_rawat))
+
+        {{-- FLOATING TOAST NOTIFIKASI + TOMBOL LANJUT LANGSUNG --}}
+        @if($toast)
+            <div class="fixed bottom-5 right-5 z-50 max-w-md w-full bg-white border-2 border-emerald-500 shadow-2xl rounded-2xl p-4 animate-bounce-once">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="flex items-start gap-3">
+                        <div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 font-bold flex items-center justify-center shrink-0 text-base">
+                            ✓
+                        </div>
+                        <div class="space-y-2">
+                            <div class="font-bold text-sm text-slate-900">{{ $toast['judul'] }}</div>
+                            <p class="text-xs text-slate-600 leading-relaxed">{{ $toast['pesan'] }}</p>
+                            <div class="flex flex-wrap items-center gap-2 pt-1">
+                                @if($toast['url_lanjut'])
+                                    <a href="{{ $toast['url_lanjut'] }}"
+                                        class="px-4 py-2 rounded-xl bg-[#4A2B40] text-white text-xs font-bold hover:opacity-95 shadow-sm">
+                                        {{ $toast['label_lanjut'] }}
+                                    </a>
+                                @endif
+                                <button type="button" wire:click="kembaliKeDaftar"
+                                    class="px-3.5 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold hover:bg-slate-200 cursor-pointer">
+                                    Kembali ke Daftar
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <button type="button" wire:click="tutupToast" class="text-slate-400 hover:text-slate-600 text-sm font-bold cursor-pointer">✕</button>
+                </div>
+            </div>
+        @endif
     @endif
 </div>
