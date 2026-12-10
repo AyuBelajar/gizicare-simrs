@@ -15,11 +15,11 @@ new class extends Component
     public string $cari = '';
     public string $filterStatus = 'semua';
 
+    // State Toast UX Notifikasi Bawah
+    public ?array $toast = null;
+
     public function mount($id_rawat = null)
     {
-        // Pasien bisa datang dari alamat /.../{id_rawat} atau dari dashboard ?rawat=...
-        $id_rawat ??= request()->query('rawat');
-
         if ($id_rawat) {
             $this->bukaForm((int) $id_rawat);
         }
@@ -28,6 +28,7 @@ new class extends Component
     public function bukaForm(int $idRawat): void
     {
         $this->id_rawat = $idRawat;
+        $this->toast = null;
         session(['pasien_gizi_aktif' => $idRawat]);
         $this->muatPasien();
         $this->mode = 'form';
@@ -37,12 +38,28 @@ new class extends Component
     {
         $this->mode = 'daftar';
         $this->pasien = null;
+        $this->toast = null;
     }
 
     #[On('pasienDipilih')]
     public function gantiPasien(int $idRawat): void
     {
         $this->bukaForm($idRawat);
+    }
+
+    #[On('monitoringDisimpan')]
+    public function tampilkanNotifMonitoring($payload = []): void
+    {
+        $jenis = $payload['jenis'] ?? 'Data monitoring';
+        $this->toast = [
+            'judul' => "{$jenis} berhasil disimpan!",
+            'pesan' => 'Catatan pemantauan pasien telah diperbarui di rekam asuhan gizi.',
+        ];
+    }
+
+    public function tutupToast(): void
+    {
+        $this->toast = null;
     }
 
     public function muatPasien(): void
@@ -80,7 +97,7 @@ new class extends Component
             ->pluck('total', 'id_rawat');
 
         $peringatanAktif = Schema::hasTable('peringatan')
-            ? DB::table('peringatan')->where('status', 'baru')->where('jenis', 'sisa_makanan')->get()->groupBy('id_rawat')
+            ? DB::table('peringatan')->where('status', 'aktif')->get()->groupBy('id_rawat')
             : collect();
 
         $query = DB::table('rawat_inap')
@@ -138,7 +155,7 @@ new class extends Component
 };
 ?>
 
-<div class="space-y-5">
+<div class="space-y-5 relative">
     @if($mode === 'daftar')
         {{-- HEADER DAFTAR MONITORING & EDUKASI --}}
         <div class="flex flex-wrap items-center justify-between gap-4">
@@ -181,21 +198,21 @@ new class extends Component
                 <table class="w-full text-xs text-left">
                     <thead class="bg-[#FBF5E8] text-slate-500 border-b border-[#EFE6D5]">
                         <tr>
-                            <th class="py-3.5 px-4 font-bold">Pasien</th>
-                            <th class="py-3.5 px-4 font-bold">No. RM</th>
-                            <th class="py-3.5 px-4 font-bold">Kamar</th>
-                            <th class="py-3.5 px-4 font-bold">BB Terakhir</th>
-                            <th class="py-3.5 px-4 font-bold">Jadwal Re-skrining</th>
-                            <th class="py-3.5 px-4 font-bold">Edukasi Pulang</th>
-                            <th class="py-3.5 px-4 font-bold text-center">Aksi</th>
+                            <th class="py-3.5 px-3.5 font-bold">Pasien</th>
+                            <th class="py-3.5 px-3 font-bold">No. RM</th>
+                            <th class="py-3.5 px-3 font-bold">Kamar</th>
+                            <th class="py-3.5 px-3 font-bold">BB Terakhir</th>
+                            <th class="py-3.5 px-3 font-bold">Jadwal Re-skrining</th>
+                            <th class="py-3.5 px-3 font-bold">Edukasi Pulang</th>
+                            <th class="py-3.5 px-3.5 font-bold text-center">Aksi</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-[#EFE6D5]/70">
                         @forelse($daftarPasien as $p)
                             <tr class="hover:bg-[#FBF5E8]/40 transition">
-                                <td class="py-3.5 px-4">
-                                    <div class="flex items-center gap-3">
-                                        <div class="w-9 h-9 rounded-full bg-[#FADCE4] text-[#7A2841] font-bold flex items-center justify-center uppercase shrink-0">
+                                <td class="py-3.5 px-3.5">
+                                    <div class="flex items-center gap-2.5">
+                                        <div class="w-8 h-8 rounded-full bg-[#FADCE4] text-[#7A2841] font-bold flex items-center justify-center uppercase shrink-0">
                                             {{ substr($p->nama_pasien, 0, 2) }}
                                         </div>
                                         <div>
@@ -211,33 +228,33 @@ new class extends Component
                                         </div>
                                     </div>
                                 </td>
-                                <td class="py-3.5 px-4 font-medium text-slate-700 whitespace-nowrap">{{ $p->no_rm }}</td>
-                                <td class="py-3.5 px-4 text-slate-700 whitespace-nowrap">{{ $p->nama_bangsal ?? '' }} {{ $p->no_kamar ?? '-' }}</td>
-                                <td class="py-3.5 px-4 whitespace-nowrap">
+                                <td class="py-3.5 px-3 font-medium text-slate-700 whitespace-nowrap">{{ $p->no_rm }}</td>
+                                <td class="py-3.5 px-3 text-slate-700 whitespace-nowrap">{{ $p->nama_bangsal ?? '' }} {{ $p->no_kamar ?? '-' }}</td>
+                                <td class="py-3.5 px-3 whitespace-nowrap">
                                     @if($p->bb_terakhir)
                                         <span class="font-bold text-slate-800">{{ $p->bb_terakhir->berat_badan }} kg</span>
-                                        <span class="text-slate-400">({{ Carbon::parse($p->bb_terakhir->tanggal)->translatedFormat('d M') }})</span>
+                                        <span class="text-slate-400">({{ Carbon::parse($p->bb_terakhir->tanggal)->format('d M') }})</span>
                                     @else
                                         <span class="text-slate-400">Belum dicatat</span>
                                     @endif
                                 </td>
-                                <td class="py-3.5 px-4 text-slate-600 whitespace-nowrap">
+                                <td class="py-3.5 px-3 text-slate-600 whitespace-nowrap">
                                     @if($p->skrining && $p->skrining->jadwal_reskrining)
-                                        {{ Carbon::parse($p->skrining->jadwal_reskrining)->translatedFormat('d M Y') }}
+                                        {{ Carbon::parse($p->skrining->jadwal_reskrining)->format('d M Y') }}
                                     @else
                                         <span class="text-slate-400">—</span>
                                     @endif
                                 </td>
-                                <td class="py-3.5 px-4 whitespace-nowrap">
+                                <td class="py-3.5 px-3 whitespace-nowrap">
                                     @if($p->jumlah_edukasi > 0)
-                                        <span class="inline-block px-3 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-bold">✓ {{ $p->jumlah_edukasi }} materi</span>
+                                        <span class="inline-block px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-bold">✓ {{ $p->jumlah_edukasi }} materi</span>
                                     @else
-                                        <span class="inline-block px-3 py-1 rounded-lg bg-[#F9EED7] text-amber-950 font-semibold">Belum lengkap</span>
+                                        <span class="inline-block px-2.5 py-1 rounded-lg bg-[#F9EED7] text-amber-950 font-semibold">Belum lengkap</span>
                                     @endif
                                 </td>
-                                <td class="py-3.5 px-4 text-center whitespace-nowrap">
+                                <td class="py-3.5 px-3.5 text-center whitespace-nowrap">
                                     <button type="button" wire:click="bukaForm({{ $p->id_rawat }})"
-                                        class="px-4 py-1.5 rounded-lg bg-[#FADCE4] text-[#7A2841] hover:bg-pink-200/80 font-bold cursor-pointer">
+                                        class="px-3.5 py-1.5 rounded-lg bg-[#FADCE4] text-[#7A2841] hover:bg-pink-200/80 font-bold cursor-pointer">
                                         Pantau & Edukasi
                                     </button>
                                 </td>
@@ -282,5 +299,33 @@ new class extends Component
 
         @livewire('pasien.tab-asupan', ['idRawat' => (int) $id_rawat], key('sidebar-asupan-'.$id_rawat))
         @livewire('pasien.tab-edukasi', ['idRawat' => (int) $id_rawat], key('sidebar-edukasi-'.$id_rawat))
+
+        {{-- FLOATING TOAST NOTIFIKASI + TOMBOL KEMBALI KE DAFTAR --}}
+        @if($toast)
+            <div class="fixed bottom-5 right-5 z-50 max-w-md w-full bg-white border-2 border-emerald-500 shadow-2xl rounded-2xl p-4">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="flex items-start gap-3">
+                        <div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 font-bold flex items-center justify-center shrink-0 text-base">
+                            ✓
+                        </div>
+                        <div class="space-y-2">
+                            <div class="font-bold text-sm text-slate-900">{{ $toast['judul'] }}</div>
+                            <p class="text-xs text-slate-600 leading-relaxed">{{ $toast['pesan'] }}</p>
+                            <div class="flex flex-wrap items-center gap-2 pt-1">
+                                <button type="button" wire:click="kembaliKeDaftar"
+                                    class="px-4 py-2 rounded-xl bg-[#4A2B40] text-white text-xs font-bold hover:opacity-95 cursor-pointer">
+                                    Kembali ke Daftar Monitoring
+                                </button>
+                                <button type="button" wire:click="tutupToast"
+                                    class="px-3.5 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold hover:bg-slate-200 cursor-pointer">
+                                    Tetap di Halaman Ini
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <button type="button" wire:click="tutupToast" class="text-slate-400 hover:text-slate-600 text-sm font-bold cursor-pointer">✕</button>
+                </div>
+            </div>
+        @endif
     @endif
 </div>

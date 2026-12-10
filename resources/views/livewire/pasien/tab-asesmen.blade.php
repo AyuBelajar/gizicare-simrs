@@ -1,7 +1,21 @@
 <div class="space-y-5">
-    @if (session()->has('success'))
-        <div class="p-4 rounded-2xl bg-emerald-100 border border-emerald-300 text-emerald-900 text-sm font-medium">
-            {{ session('success') }}
+    {{-- BANNER KONFIRMASI SIMPAN + TOMBOL PINTASAN LANGSUNG --}}
+    @if($tersimpan)
+        <div class="rounded-2xl bg-emerald-50 border border-emerald-300 px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 text-emerald-900 text-xs font-semibold">
+                <span class="w-6 h-6 rounded-full bg-emerald-200 text-emerald-900 flex items-center justify-center font-bold shrink-0">✓</span>
+                <span>{{ $pesanSimpan }}</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <a href="/gizi/order-diet"
+                    class="px-3.5 py-2 rounded-xl bg-[#4A2B40] text-white text-xs font-bold hover:opacity-95 transition">
+                    Lanjut Order Diet →
+                </a>
+                <a href="/gizi/monitoring/{{ $idRawat }}"
+                    class="px-3.5 py-2 rounded-xl bg-[#FADCE4] text-[#7A2841] text-xs font-bold hover:bg-pink-200/80 transition">
+                    Monitoring & Edukasi →
+                </a>
+            </div>
         </div>
     @endif
 
@@ -45,7 +59,7 @@
                     <span class="w-9 h-9 rounded-xl bg-[#FADCE4] text-[#7A2841] font-extrabold flex items-center justify-center">A</span>
                     <div>
                         <h3 class="font-bold text-base text-slate-900">Asesmen gizi</h3>
-                        <p class="text-xs text-slate-500">Antropometri & data klinis dasar</p>
+                        <p class="text-xs text-slate-500">Antropometri & data klinis dasar (tekan Tab / klik luar kolom untuk hitung otomatis)</p>
                     </div>
                 </div>
 
@@ -53,30 +67,32 @@
                     <p class="text-xs font-bold tracking-wider text-slate-500 uppercase mb-3">ANTROPOMETRI</p>
                     <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
                         <div>
-                            <label class="text-xs text-slate-600 block mb-1">Berat badan</label>
+                            <label class="text-xs text-slate-600 block mb-1">Berat badan *</label>
                             <div class="relative">
-                                <input type="number" step="0.1" wire:model.live="bb" class="input input-bordered w-full rounded-xl border-[#EFE6D5] pr-9 font-bold">
+                                <input type="number" step="0.1" wire:model.blur="bb" class="input input-bordered w-full rounded-xl border-[#EFE6D5] pr-9 font-bold">
                                 <span class="absolute right-3 top-3 text-xs text-slate-400">kg</span>
                             </div>
+                            @error('bb') <span class="text-[11px] text-rose-600">{{ $message }}</span> @enderror
                         </div>
                         <div>
-                            <label class="text-xs text-slate-600 block mb-1">Tinggi badan</label>
+                            <label class="text-xs text-slate-600 block mb-1">Tinggi badan *</label>
                             <div class="relative">
-                                <input type="number" step="0.1" wire:model.live="tb" class="input input-bordered w-full rounded-xl border-[#EFE6D5] pr-9 font-bold">
+                                <input type="number" step="0.1" wire:model.blur="tb" class="input input-bordered w-full rounded-xl border-[#EFE6D5] pr-9 font-bold">
                                 <span class="absolute right-3 top-3 text-xs text-slate-400">cm</span>
                             </div>
+                            @error('tb') <span class="text-[11px] text-rose-600">{{ $message }}</span> @enderror
                         </div>
                         <div>
                             <label class="text-xs text-slate-600 block mb-1">BB biasa (3 bln lalu)</label>
                             <div class="relative">
-                                <input type="number" step="0.1" wire:model.live="bb_biasa" class="input input-bordered w-full rounded-xl border-[#EFE6D5] pr-9 font-bold">
+                                <input type="number" step="0.1" wire:model.blur="bb_biasa" class="input input-bordered w-full rounded-xl border-[#EFE6D5] pr-9 font-bold">
                                 <span class="absolute right-3 top-3 text-xs text-slate-400">kg</span>
                             </div>
                         </div>
                         <div>
                             <label class="text-xs text-slate-600 block mb-1">LiLA</label>
                             <div class="relative">
-                                <input type="number" step="0.1" wire:model.live="lila" class="input input-bordered w-full rounded-xl border-[#EFE6D5] pr-9 font-bold">
+                                <input type="number" step="0.1" wire:model="lila" class="input input-bordered w-full rounded-xl border-[#EFE6D5] pr-9 font-bold">
                                 <span class="absolute right-3 top-3 text-xs text-slate-400">cm</span>
                             </div>
                         </div>
@@ -225,7 +241,7 @@
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
                         <div>
                             <label class="text-xs text-slate-600 block mb-1">Jenis diet</label>
-                            <select wire:model.live="jenis_diet" class="select select-bordered w-full rounded-xl border-[#EFE6D5]">
+                            <select wire:model="jenis_diet" class="select select-bordered w-full rounded-xl border-[#EFE6D5]">
                                 <option>Diet Biasa</option>
                                 <option>Diet DM</option>
                                 <option>Diet Rendah Garam</option>
@@ -235,7 +251,7 @@
                         </div>
                         <div>
                             <label class="text-xs text-slate-600 block mb-1">Bentuk makanan</label>
-                            <select wire:model.live="bentuk_makanan" class="select select-bordered w-full rounded-xl border-[#EFE6D5]">
+                            <select wire:model="bentuk_makanan" class="select select-bordered w-full rounded-xl border-[#EFE6D5]">
                                 <option>Biasa</option>
                                 <option>Lunak</option>
                                 <option>Saring</option>
@@ -244,7 +260,7 @@
                         </div>
                         <div>
                             <label class="text-xs text-slate-600 block mb-1">Frekuensi</label>
-                            <select wire:model.live="frekuensi" class="select select-bordered w-full rounded-xl border-[#EFE6D5]">
+                            <select wire:model="frekuensi" class="select select-bordered w-full rounded-xl border-[#EFE6D5]">
                                 <option>3x utama + 2x selingan</option>
                                 <option>3x utama + 1x selingan</option>
                                 <option>6x porsi kecil</option>
@@ -285,9 +301,13 @@
                 </div>
             @endif
 
-            <button type="button" wire:click="simpan"
-                class="w-full py-3.5 px-4 rounded-xl bg-[#4A2B40] text-white font-semibold text-sm hover:opacity-95 cursor-pointer">
-                ✓ Simpan asesmen ADIME
+            {{-- TOMBOL SIMPAN ANTI-SPAM & INDIKATOR LOADING --}}
+            <button type="button" wire:click="simpan" wire:loading.attr="disabled" wire:target="simpan"
+                class="w-full py-3.5 px-4 rounded-xl bg-[#4A2B40] text-white font-semibold text-sm hover:opacity-95 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2 transition">
+                <span wire:loading.remove wire:target="simpan">✓ Simpan asesmen ADIME</span>
+                <span wire:loading wire:target="simpan" class="inline-flex items-center gap-2">
+                    <span class="loading loading-spinner loading-xs"></span> Menyimpan asesmen...
+                </span>
             </button>
         </div>
     </div>

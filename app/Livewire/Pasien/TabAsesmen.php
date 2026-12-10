@@ -15,7 +15,7 @@ class TabAsesmen extends Component
     public int $usia = 35;
     public string $jenis_kelamin = 'L';
 
-    // A - Antropometri (Dinamis per pasien, tidak di-hardcode)
+    // A - Antropometri
     public $bb = null;
     public $tb = null;
     public $bb_biasa = null;
@@ -34,10 +34,10 @@ class TabAsesmen extends Component
     public string $nadi_suhu = '';
     public string $recall_gizi = '';
 
-    // D - Diagnosis Gizi (Mulai kosong, dipilih sesuai pasien)
+    // D - Diagnosis Gizi
     public array $diagnosis_terpilih = [];
 
-    // I - Intervensi Gizi (Harris-Benedict & Preskripsi Diet)
+    // I - Intervensi Gizi
     public $faktor_aktivitas = 1.2;
     public $faktor_stres = 1.1;
     public string $jenis_diet = 'Diet Biasa';
@@ -49,9 +49,14 @@ class TabAsesmen extends Component
     // M & E - Monitoring & Evaluasi
     public string $rencana_monitor = '';
 
+    // Notifikasi UX
+    public bool $tersimpan = false;
+    public string $pesanSimpan = '';
+
     public function mount(int $idRawat): void
     {
         $this->idRawat = $idRawat;
+        $this->tersimpan = false;
         $this->muatDataPasien();
     }
 
@@ -60,7 +65,7 @@ class TabAsesmen extends Component
         $pasien = DB::table('rawat_inap')
             ->join('pasien', 'rawat_inap.id_pasien', '=', 'pasien.id_pasien')
             ->where('rawat_inap.id_rawat', $this->idRawat)
-            ->select('pasien.*')
+            ->select('pasien.tgl_lahir', 'pasien.jenis_kelamin')
             ->first();
 
         if ($pasien) {
@@ -68,12 +73,8 @@ class TabAsesmen extends Component
             $this->jenis_kelamin = $pasien->jenis_kelamin ?? 'L';
         }
 
-        // Ambil asesmen terakhir milik pasien ini jika sudah ada
-        $asesmenTerakhir = AsesmenGizi::where('id_rawat', $this->idRawat)
-            ->orderByDesc('tanggal')
-            ->first();
-
-        $bbTerakhir = PengukuranBb::where('id_rawat', $this->idRawat)
+        $asesmenTerakhir = DB::table('asesmen_gizi')
+            ->where('id_rawat', $this->idRawat)
             ->orderByDesc('tanggal')
             ->first();
 
@@ -82,7 +83,12 @@ class TabAsesmen extends Component
             $this->tb = $asesmenTerakhir->tb;
             $this->rencana_monitor = $asesmenTerakhir->rencana_monitor ?? '';
         } else {
-            $this->bb = $bbTerakhir ? $bbTerakhir->berat_badan : null;
+            $bbTerakhir = DB::table('pengukuran_bb')
+                ->where('id_rawat', $this->idRawat)
+                ->orderByDesc('tanggal')
+                ->value('berat_badan');
+
+            $this->bb = $bbTerakhir ?: null;
             $this->tb = null;
             $this->bb_biasa = null;
             $this->lila = null;
@@ -145,7 +151,7 @@ class TabAsesmen extends Component
     {
         $bb = (float) $this->bb;
         $tb = (float) $this->tb;
-        if ($tb <= 0 or $bb <= 0) {
+        if ($tb <= 0 || $bb <= 0) {
             return 0;
         }
         $tbMeter = $tb / 100;
@@ -166,7 +172,7 @@ class TabAsesmen extends Component
     {
         $bb = (float) $this->bb;
         $bbBiasa = (float) $this->bb_biasa;
-        if ($bbBiasa <= 0 or $bb <= 0 or $bb >= $bbBiasa) {
+        if ($bbBiasa <= 0 || $bb <= 0 || $bb >= $bbBiasa) {
             return 0;
         }
         return round((($bbBiasa - $bb) / $bbBiasa) * 100, 1);
@@ -179,7 +185,7 @@ class TabAsesmen extends Component
             return 0;
         }
         $dasar = $tb - 100;
-        $koreksi = (($this->jenis_kelamin === 'L' and $tb >= 160) or ($this->jenis_kelamin !== 'L' and $tb >= 150)) ? 0.1 : 0;
+        $koreksi = (($this->jenis_kelamin === 'L' && $tb >= 160) || ($this->jenis_kelamin !== 'L' && $tb >= 150)) ? 0.1 : 0;
         return round($dasar - ($dasar * $koreksi), 1);
     }
 
@@ -187,7 +193,7 @@ class TabAsesmen extends Component
     {
         $bb = (float) $this->bb;
         $tb = (float) $this->tb;
-        if ($bb <= 0 or $tb <= 0) {
+        if ($bb <= 0 || $tb <= 0) {
             return 0;
         }
         if ($this->jenis_kelamin === 'L') {
@@ -241,8 +247,10 @@ class TabAsesmen extends Component
         }
 
         $ringkasanMonitor = "Target asupan ≥80% kebutuhan (tiap jam makan); Pantau BB tiap 3 hari. Evaluasi: " . ($this->rencana_monitor ?: 'Belum ada catatan evaluasi tambahan.');
+        $now = Carbon::now();
 
-        AsesmenGizi::create([
+        // Insert langsung via DB agar lebih cepat dari Eloquent + event observer
+        DB::table('asesmen_gizi')->insert([
             'id_rawat' => $this->idRawat,
             'id_user' => Auth::id() ?? 1,
             'bb' => $this->bb,
@@ -253,27 +261,30 @@ class TabAsesmen extends Component
             'diagnosis_gizi' => implode(' ; ', $listPes) ?: 'Asupan gizi adekuat',
             'intervensi' => "{$this->jenis_diet} {$this->standarDietEnergi} kkal · Bentuk: {$this->bentuk_makanan} · Frekuensi: {$this->frekuensi} · Rute: {$this->rute}. Tujuan: {$this->tujuan_intervensi}",
             'rencana_monitor' => $ringkasanMonitor,
-            'tanggal' => Carbon::now(),
+            'tanggal' => $now,
         ]);
 
-        PengukuranBb::create([
+        DB::table('pengukuran_bb')->insert([
             'id_rawat' => $this->idRawat,
             'id_user' => Auth::id() ?? 1,
             'berat_badan' => $this->bb,
-            'tanggal' => Carbon::now()->toDateString(),
+            'tanggal' => $now->toDateString(),
         ]);
 
-        session()->flash('success', 'Asesmen ADIME lengkap (A-D-I-M) berhasil disimpan!');
+        $this->tersimpan = true;
+        $this->pesanSimpan = "Asesmen ADIME lengkap (IMT {$this->imt} · {$this->standarDietEnergi} kkal) berhasil disimpan!";
+        $this->dispatch('asesmenDisimpan');
     }
 
     public function render()
     {
-        $riwayat = AsesmenGizi::where('id_rawat', $this->idRawat)->orderByDesc('tanggal')->get();
-        $bbTerakhir = PengukuranBb::where('id_rawat', $this->idRawat)->orderByDesc('tanggal')->first();
+        $riwayat = DB::table('asesmen_gizi')
+            ->where('id_rawat', $this->idRawat)
+            ->orderByDesc('tanggal')
+            ->get();
 
         return view('livewire.pasien.tab-asesmen', [
             'riwayat' => $riwayat,
-            'bbTerakhir' => $bbTerakhir,
         ]);
     }
 }
